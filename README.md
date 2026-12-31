@@ -5,18 +5,19 @@ This project rebuilds the 2012 and 2013 Mustang Boss 302 TracKey PCM images so t
 Status, findings and open items are in [project.md](project.md).
 
 > [!WARNING]
-> **The 2012 TracKey image (5BB) runs lean at wide-open throttle.** Using it unchanged, or with fuel of doubtful quality, risks detonation and engine damage.
+> **Both TracKey images (2012 5BB and 2013 5BA) run very lean at wide-open throttle in TracKey mode.**
 >
-> - **Normal key WOT lambda:** 2012 holds 0.85 (about 12.4:1 AFR on gasoline) all the way to 5,500 RPM. 2013 starts enriching at 5,000.
+> - The TracKey WOT lambda table holds 0.86 (about 12.6:1 AFR on gasoline) at every RPM and coolant temperature. Both images have the same table.
+> - Left unchanged, or with fuel of doubtful quality, this risks detonation and engine damage.
 >
->   | RPM | 5,000 | 5,500 | 6,000 | 6,250+ |
->   |---|---|---|---|---|
->   | 2012 (5BB) | 0.85 | 0.85 | 0.83 | 0.82 |
->   | 2013 (5BA) | 0.835 | 0.83 | 0.82 | 0.82 |
+> **The Normal-key (standard) WOT lambda changed between the two years.** 2012 holds 0.85 (about 12.4:1) until 5,500 RPM; 2013 starts enriching at 5,000:
 >
-> - **TracKey WOT lambda:** 0.86 flat (about 12.6:1) at every RPM and coolant temperature. 5BA has the same TracKey table.
+> | RPM | up to 4,500 | 5,000 | 5,500 | 6,000 | 6,250+ |
+> |---|---|---|---|---|---|
+> | 2012 (5BB) | 0.85 | 0.85 | 0.85 | 0.83 | 0.82 |
+> | 2013 (5BA) | 0.85 | 0.835 | 0.83 | 0.82 | 0.82 |
 >
-> Review and enrich the WOT fuelling before using either image on track. Use only fuel of known quality and octane.
+> Review and enrich the WOT fuelling before using either image on track, and use only fuel of known quality and octane.
 
 ## Files
 
