@@ -59,7 +59,7 @@ python3 tools/pcm_gosthash.py trackey/*.VBF
 
 ## Status
 
-Both TracKey images pass every check available, including the GOST hash of their calibration, but they are **not proven** identical to Ford's releases. Proof needs Ford's own TracKey VBFs.
+Both TracKey images pass every check available, including the GOST hash of their calibration. The 2012 image is byte-identical to a backup from a second car. They are **not proven** identical to Ford's releases: that needs Ford's own TracKey VBFs.
 
 The rebuilt VBF headers say they are rebuilds, not Ford releases.
 
