@@ -34,9 +34,12 @@ Status, findings and open items are in [project.md](project.md).
 
 ```sh
 python3 tools/pcm_checksum.py trackey/*.VBF stock/*.VBF
+python3 tools/pcm_gosthash.py trackey/*.VBF
 ```
 
-All four files should print `PASS`. The script also accepts a raw PCM backup image (starting at `0x10000`).
+- `pcm_checksum.py` should print `PASS` for all four files.
+- `pcm_gosthash.py` should print `PASS` for both TracKey images.
+- Both scripts also accept a raw PCM backup image (starting at `0x10000`).
 
 ## Key facts
 
@@ -46,6 +49,7 @@ All four files should print `PASS`. The script also accepts a raw PCM backup ima
   - Location: the header at `0x102A0`.
   - Rule: the 16-bit word sum over the three listed ranges must be `0x0000`.
   - Coverage: everything except the 212 bytes of IDs at `0x10000`–`0x1029F`.
+- **TracKey calibration hash:** the TracKey code checks a 256-bit GOST R 34.11-94 hash of the whole calibration. The starting value comes from the PCM's own code. Both images pass.
 - **Comparison with Ford's standard releases:**
 
   | Year | 2D tables identical (data and axes) |
@@ -55,7 +59,7 @@ All four files should print `PASS`. The script also accepts a raw PCM backup ima
 
 ## Status
 
-Both TracKey images pass every check available, but they are **not proven** identical to Ford's releases. Proof needs Ford's own TracKey VBFs.
+Both TracKey images pass every check available, including the GOST hash of their calibration, but they are **not proven** identical to Ford's releases. Proof needs Ford's own TracKey VBFs.
 
 The rebuilt VBF headers say they are rebuilds, not Ford releases.
 
