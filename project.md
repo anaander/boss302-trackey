@@ -136,7 +136,7 @@ What the checksum pass shows:
 |---|---|---|---|
 | 2013 | Fuel Base Open Loop Lost Fuel vs ECT vs Load (ZC `0x1A248C`; 5BA `0x1AC914` / `0x1ACAF4`) | 4–11 of 120 cells. ZC has small values (0.01–0.065) at about 60–90 °F, where 5BA has 0 | The same table differs in 2012 too, so this is probably a deliberate Ford TracKey choice rather than damage |
 | 2012 | The same Lost Fuel table (ABB `0x1A23DC`) | 4 cells | As above |
-| 2012 | Three 13x8 tables (ABB `0x1AEE74`, `0x1AF014`, `0x1AF764`; axes −200… × 30–180) | 5–12 cells each | Unexplained |
+| 2012 | Three VCT cam feed-forward duty-cycle tables, vs phasing rate (−200…200) × oil temperature (30–260 °F): intake bank 1 and intake bank 2 (ABB `0x1AEE74`, `0x1AF014`; 5BB `0x1BD95C`, `0x1BDAFC`; about −0.01 in 12 cells each) and exhaust bank 2 (ABB `0x1AF764`; about −0.002 in 5 cells). Exhaust bank 1 is unchanged. ABB, ZC and 5BA all have Ford's standard values | 5–12 cells each | Unexplained. It's a small, uneven change (one exhaust bank only), more like a solenoid recharacterisation than a tuner edit, but that can't be proved from the image |
 
 ---
 
@@ -152,7 +152,7 @@ What the checksum pass shows:
 | 3b | ~~RAM byte in 5BA's hash~~ | — | It's byte 7 of a 128-byte block read from the PCM's non-volatile memory, and it must be `0x55` (section 4). What the block holds is unknown | **Resolved** |
 | 3c | **5BB's zero hash mask** | A zero mask is what the known tool leaves behind. If Ford's 2012 build used a non-zero mask, 5BB's hash was rewritten by a tool | Find another genuine 2012 TracKey image (or Ford's 5BB VBF) and compare its mask. Or look for other signs of tool editing in 5BB | Open |
 | 4 | ~~Scalars and 1D curves vs standard~~ | — | Done 2026-12-31 (section 4). Every non-2D difference is explained except the 0.85 scalar in item 5. List: `table_analysis/Boss302_scalar_curve_differences.csv` | **Resolved** |
-| 5 | **Known 5BB-only values** | 5BB has 0.85 at `0x1813E0` where ABB, ZC and 5BA have 0.75. The "0.45 curves" are rows of two 2D tables (5BB `0x1BD95C`, `0x1BDAFC`; ABB `0x1AEE74`, `0x1AF014`), every value about 0.01 lower than in ABB, ZC and 5BA. One more 2D table (ABB `0x1AF764`) is about 0.002 lower. None of these values occur in any other file | Decide whether these are genuine 2012 TracKey values. The internal checksum passes, so they aren't corruption. Only item 1 can settle whether Ford set them | Unverified |
+| 5 | **Known 5BB-only values** | 5BB has 0.85 at `0x1813E0` where ABB, ZC and 5BA have 0.75. The "0.45 curves" are the intake VCT feed-forward duty tables for both banks (5BB `0x1BD95C`, `0x1BDAFC`), every changed value about 0.01 lower than in ABB, ZC and 5BA. The exhaust bank 2 table is about 0.002 lower (section 4). None of these values occur in any other file | Decide whether these are genuine 2012 TracKey values. The internal checksum passes, so they aren't corruption. Only item 1 can settle whether Ford set them | Unverified |
 | 6 | ~~Patches in the backups~~ | — | Confirmed by the owner (2026-12-31): no patches were applied to either backup | **Resolved** |
 | 7 | ~~Backup completeness~~ | — | No anomalies (section 4) | **Resolved** |
 | 8 | **Explain the remaining 2D differences** (section 4) | Every difference from standard should have a TracKey explanation | Check whether the TracKey code reads those tables differently, or ask a Ford or TracKey source | Open |
