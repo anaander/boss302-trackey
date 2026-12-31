@@ -108,6 +108,7 @@ What the checksum pass shows:
 | **Internal image checksum** | Header at `0x1029C`: `0x102A0` u16 extra field, `0x102A2` u16 checksum, `0x102A4` three (start, end-inclusive) ranges, `0x102BC` count = 3. Rule: the 16-bit big-endian word sum over the three ranges, including `0x102A0`–`0x102A3`, is `0x0000`. Taken from the PCM's own check routine (ABB `0xBA8AC`, which walks the range table at `0x102A4`) and confirmed on all four files | Verified |
 | **TracKey calibration hash** | TracKey (MBTK) images only. A 16-byte descriptor (5BB `0x1104BC`, 5BA `0x1103E4`) holds an IV pointer, range start, range length and a RAM-byte mask. Four 1 KB GOST 28147-89 tables follow (S-boxes = GOST R 34.11-94 test parameter set), then the 32-byte hash at descriptor + `0x1010`. Hash = GOST R 34.11-94 of the calibration (`0x180000` to its end) plus any masked RAM bytes. The starting value is the 32 bytes of code at the IV pointer (5BB `0x1B240`, 5BA `0x6FCD8`) with their 32-bit words in reverse order. The PCM recomputes it in the background (driver at 5BB `0x914F8`) and compares | Verified (reproduced for 5BB and 5BA) |
 | 5BA's extra hash byte | 5BA's mask is `0x80`: one RAM byte (`0x400025E7` in 5BA) is hashed after the calibration. Only the value `0x55` gives the stored hash. The code at 5BA `0xBB744` fills that buffer with a queued 128-byte read (channel 2, offset 0) from the PCM's non-volatile memory. So the byte is byte 7 of a block stored in the module itself, not in the flash image. 5BB's code has the same read (`0xBBC04`), but its mask is 0 | Verified |
+| Extra field at `0x102A0` | A **calibration identity tag**. The PCM keeps a 512-byte record in non-volatile memory, protected by its own CRC-16 (reflected poly `0x8408`, seed `0x3791`; ABB `0xB4CD4`). It stores copies of `0x102A2` (checksum) at +`0x1F6` and `0x102A0` (extra field) at +`0x1FC`. At start-up (ABB `0xB5314`) it compares them with the flash; if either differs, it treats the module as reflashed and resets the record. Nothing checks the field against the image contents, and it isn't derived from them (CRC-16, CRC-32 and sum variants over the image ranges tested). Ford's standard releases carry a non-zero value (ABB `4CBE`, ZC `0D1A`). Both TracKey releases, and the tool-edited file, carry `0000`. 5BA's code uses the field the same way (`0xBB500`–`0xBB5AC`). The checksum alone still tells calibrations apart | Verified (function) |
 | Tool-edited file | A 2013 TracKey file edited with a tuning tool differs from 5BA in about 2 KB of calibration. Outside the calibration, only three things changed: the 16-bit checksum, the GOST hash, and the hash mask (`0x80` → `0x00`) | Verified |
 | Backup completeness | All four images have the same blank-space pattern: one 320-byte `0xFF` gap in the code, similar zero-filled runs, no `0xFF` runs in the calibration, and `0xFF` outside the covered ranges. The first entry branch is identical | Verified (no anomalies) |
 | Checksum coverage | Everything from `0x102A0` to the end of the calibration. Only the 212 bytes of entry branches, ID strings and header at `0x10000`–`0x1029F` are outside it. The rest of the image is blank `0xFF` | Verified |
@@ -144,23 +145,23 @@ What the checksum pass shows:
 |---|---|---|---|---|
 | 1 | **Get Ford's own TracKey VBFs** (MBTKAC5 / 5BB, MBTKB54 / 5BA) | The only direct proof of byte identity | Ford Performance TracKey install package, dealer IDS/FDRS calibration cache, or a Ford calibration archive | Open |
 | 2 | ~~Internal checksum at `0x102A0`~~ | — | Solved 2026-12-31 (section 4). ABB, ZC, 5BB and 5BA all **pass**. `tools/pcm_checksum.py` verifies any image or VBF | **Resolved** |
-| 2a | **Extra field at `0x102A0`** | `0x4CBE` in ABB and `0x0D1A` in ZC (Ford standard), but `0x0000` in both TracKey files. A routine at ABB `0xB4CD4` copies both halfwords into a buffer and runs a 510-byte loop seeded with `0x3791`, possibly a CVN (calibration verification number) calculation. If Ford's release process normally fills this field, the zeros could mean the TracKey builds skip that step, or that something cleared it | Work out the routine at ABB `0xB4CD4` and the function it calls (`0xB6F9C`), then check whether the TracKey code uses the field | Open |
+| 2a | ~~Extra field at `0x102A0`~~ | — | Explained 2026-12-31: a calibration identity tag used to detect reflashing, not an integrity check (section 4). Zero is consistent in both TracKey releases and harmless | **Resolved** |
 | 3 | ~~32 bytes at `0x1114CC`~~ | — | Solved 2026-12-31: a GOST R 34.11-94 hash of the calibration (section 4). 5BB and 5BA both **pass**. `tools/pcm_gosthash.py` verifies it | **Resolved** |
 | 3a | ~~Do tuning tools recompute the GOST hash?~~ | — | Yes. A tool-edited file passes, with its hash rewritten and its mask cleared (section 4) | **Resolved** |
 | 3b | ~~RAM byte in 5BA's hash~~ | — | It's byte 7 of a 128-byte block read from the PCM's non-volatile memory, and it must be `0x55` (section 4). What the block holds is unknown | **Resolved** |
 | 3c | **5BB's zero hash mask** | A zero mask is what the known tool leaves behind. If Ford's 2012 build used a non-zero mask, 5BB's hash was rewritten by a tool | Find another genuine 2012 TracKey image (or Ford's 5BB VBF) and compare its mask. Or look for other signs of tool editing in 5BB | Open |
 | 4 | **Scalars and 1D curves vs standard** | Only 2D tables have been compared structurally. A backup artefact or edit in a scalar would currently go unnoticed | Align the scalar and curve areas of 5BB↔ABB and 5BA↔ZC, then explain every difference as TracKey logic or flag it | Open |
 | 5 | **Known 5BB-only values** | 5BB has 0.85 at `0x1813E1` where ABB, ZC and 5BA have 0.75, and two curves with 0.45 where ABB has 0.461 | Decide whether these are genuine 2012 TracKey values. The internal checksum passes, so they aren't corruption. Only item 1 can settle whether Ford set them | Unverified |
-| 6 | **Patches in the backups** | Some backup and tuning tools apply code patches, such as RPM-limit patches. A patched backup would not be Ford-original, and the checksum would still pass | Confirm with the backup tool that neither backup was patched. Also check the code of 5BA against 5BB for known patch areas | Open (needs you) |
+| 6 | ~~Patches in the backups~~ | — | Confirmed by the owner (2026-12-31): no patches were applied to either backup | **Resolved** |
 | 7 | ~~Backup completeness~~ | — | No anomalies (section 4) | **Resolved** |
 | 8 | **Explain the remaining 2D differences** (section 4) | Every difference from standard should have a TracKey explanation | Check whether the TracKey code reads those tables differently, or ask a Ford or TracKey source | Open |
 | 9 | **VBF header fields** | The rebuilt headers use ZC's and ABB's layout with each file's own part number. Fields Ford would have set (module part number, vehicle calibration, dates) are unknown | Only item 1 can supply these. Until then, keep the "rebuilt, not a Ford release" wording | Accepted limitation |
 
 ### Priority
 
-1. Item 6: quick, and it rules out the simplest cause of non-originality.
-2. Item 3c: whether 5BB's hash was rewritten.
-3. Item 2a: the last unexplained integrity field. (Items 2, 3, 3a, 3b and 7 are done.)
+1. Item 3c: whether 5BB's hash was rewritten.
+2. Item 4: single values and 1D curves vs ABB and ZC.
+3. Item 1: Ford's own TracKey VBFs, whenever a source appears. (Items 2, 2a, 3, 3a, 3b, 6 and 7 are done.)
 3. Item 4.
 4. Item 1: ongoing, whenever a source appears.
 
@@ -168,7 +169,7 @@ What the checksum pass shows:
 
 ## 6. Safety
 
-- Container CRCs, the main sum and the internal checksum are all correct. Both TracKey images also pass the GOST calibration hash. The `0x102A0` extra field is still unexplained (item 2a). **Flashing a rebuilt VBF is at your own risk** until those are resolved.
+- Container CRCs, the main sum and the internal checksum are all correct. Both TracKey images also pass the GOST calibration hash. The `0x102A0` extra field is only a reflash-detection tag (item 2a). **Flashing a rebuilt VBF is at your own risk** until those are resolved.
 - Never flash a file made for analysis, such as a marker-test export.
 
 ---

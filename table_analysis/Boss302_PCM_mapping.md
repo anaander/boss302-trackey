@@ -232,7 +232,7 @@ Evidence:
     | 5BA | `0000` | `D4C6` |
 
   - Verify with `tools/pcm_checksum.py`.
-  - Still unexplained: the extra field.
+  - The extra field is a calibration identity tag. The PCM stores copies of it and the checksum in a CRC-protected record in non-volatile memory, and resets that record when either changes (a reflash). It isn't checked against the image contents.
 - **TracKey calibration hash: solved (2026-12-31).**
   - TracKey images only. A descriptor (Track Key image `0x1103E4`) holds `[IV pointer][range start 0x180000][range length][RAM-byte mask]`. Four 1 KB GOST 28147-89 tables follow, then a 32-byte GOST R 34.11-94 hash at descriptor + `0x1010` (`0x1113F4`).
   - The starting value is the 32 bytes of code at the IV pointer, with their words in reverse order.
