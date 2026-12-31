@@ -49,7 +49,7 @@ python3 tools/pcm_gosthash.py trackey/*.VBF
   - Location: the header at `0x102A0`.
   - Rule: the 16-bit word sum over the three listed ranges must be `0x0000`.
   - Coverage: everything except the 212 bytes of IDs at `0x10000`–`0x1029F`.
-- **TracKey calibration hash:** the TracKey code checks a 256-bit GOST R 34.11-94 hash of the whole calibration. The starting value comes from the PCM's own code. Both images pass.
+- **TracKey calibration hash:** the TracKey code checks a 256-bit GOST R 34.11-94 hash of the whole calibration. The starting value comes from the PCM's own code. Both images pass. Tuning tools can recompute this hash, so a pass shows integrity, not Ford origin.
 - **Comparison with Ford's standard releases:**
 
   | Year | 2D tables identical (data and axes) |
