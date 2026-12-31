@@ -1,0 +1,170 @@
+# Factory TracKey binaries for the Boss 302 PCM
+
+Last updated: 2026-12-31 (internal checksum solved)
+
+## Addresses used in this file
+
+All addresses are **real PCM addresses**, the same convention as `table_analysis/`. All paths are relative to this folder (`Boss302 Trackey/`).
+
+| Folder | Contents |
+|---|---|
+| `trackey/` | TracKey images (VBFs rebuilt from PCM backups) |
+| `stock/` | Ford standard production releases (VBF) |
+| `tools/` | Verification scripts |
+| `table_analysis/` | Table maps and the descriptor index |
+
+- A raw PCM backup image starts at PCM `0x10000`, so a file offset in it is the PCM address minus `0x10000`.
+- An address applies to the file named in its row. Different strategies have different layouts.
+
+---
+
+## 1. Goal
+
+Produce 2012 and 2013 TracKey PCM binaries, and VBFs that contain them, that are **byte-identical to what Ford released**. Where that can't be proven, make them as close to original as the evidence allows.
+
+| Target | Strategy | Calibration | Current file |
+|---|---|---|---|
+| 2012 TracKey | MBTKAC5 | CR3A-SEMABM-5BB | `trackey/CR3A-SEMABM-5BB.VBF` |
+| 2013 TracKey | MBTKB54 | DR3A-SEMABM-5BA | `trackey/DR3A-SEMABM-5BA.VBF` |
+
+Ford's standard (non-TracKey) production releases of the same years are the references for every comparison:
+
+| Reference | Strategy | Calibration | File |
+|---|---|---|---|
+| 2012 standard | FPRD1F5 | CR3A-14C204-ABB | `stock/CR3A-14C204-ABB.VBF` |
+| 2013 standard | FPRH1F5 | DR3A-14C204-ZC | `stock/DR3A-14C204-ZC.VBF` |
+
+### What "byte-identical" can mean here
+
+- **Image content** (`0x10000`–`0x1FFFFF`). This is what the PCM holds, and it can be verified.
+- **VBF header** (Ford's text header: release dates, "Released By", module part numbers and so on). This can't be reproduced without Ford's original file. The rebuilds therefore keep a header that says they are rebuilds.
+- The goal applies to the image. The container only has to be valid VBF that flashes the image unchanged.
+
+---
+
+## 2. Current state
+
+### 2013 TracKey (5BA)
+
+| Item | Value |
+|---|---|
+| Source | PCM backup |
+| Image SHA-256 (`0x10000`–`0x1FFFFF`) | `c9ffce1d302ed055cff7fc4247b30de280e5b609a77f725bc1da130e05c7d2d0` |
+| VBF SHA-256 | `34a7a59ef468c7c1eb5449515fea2fbb92ef95dce418d971cbb15474318fcebc` |
+| VBF file CRC32 | `EBF2AD66` |
+| Main-array sum | `4409` |
+| Internal checksum (`0x102A2`) | `D4C6`, **PASS** |
+| Calibration end (PCM) | `0x1C4613` |
+| Round trip | Extracting the VBF gives back the PCM backup image byte for byte |
+
+### 2012 TracKey (5BB)
+
+| Item | Value |
+|---|---|
+| Source | PCM backup (copyright string 2011) |
+| VBF SHA-256 | `4107bc86f51a0144f181c1d7341d34cce793eca78a9c81bdebc3be72faee5f85` |
+| VBF file CRC32 | `15EC54AE` |
+| Block CRC16s | `E8DE`, `D62E`, `9602` |
+| Main-array sum | `AA32` |
+| Internal checksum (`0x102A2`) | `56EB`, **PASS** |
+| Calibration end (PCM) | `0x1C44C4` |
+| Round trip | Extracting the VBF gives back the PCM backup image byte for byte |
+
+**Verdict so far:** both files pass the PCM's own internal checksum, carry Ford's own ID strings, and match Ford's standard releases almost table for table. They are **likely but not proven** byte-identical to Ford's originals.
+
+What the checksum pass shows:
+
+- **Rules out:** backup errors or corruption anywhere in the covered area. A random corruption passes only about 1 time in 65,536.
+- **Does not rule out:** deliberate edits made with a tool that recalculates the checksum (tuning tools generally do), or compensating changes such as two swapped 16-bit words.
+
+---
+
+## 3. Confidence levels
+
+| Level | Meaning |
+|---|---|
+| **Verified** | Checked against Ford-produced data, or by an exact structural test |
+| **Strong** | Several independent checks agree, but nothing Ford-produced to compare against directly |
+| **Unverified** | Not tested yet |
+| **Unknown** | No method yet |
+
+---
+
+## 4. Resolved
+
+### Container and image format
+
+| Item | Finding | Confidence |
+|---|---|---|
+| VBF v2.3 blocks | Each block is `[addr u32][len u32][data][CRC16-CCITT, poly 0x1021, init 0xFFFF]`. `file_checksum` is the CRC32 (zlib) of everything after the header | Verified (reproduces Ford's ZC and ABB) |
+| Block layout | `0x10008` (len `0x16FFF8`), `0x180000` (len `0x80000`), then the 8-byte entry vector at `0x10000`, written last. Erase regions `{0x10000, 0x170000}` and `{0x180000, 0x80000}` | Verified (matches ZC and ABB) |
+| Main-array checksum | 16-bit byte sum over `0x10000`–`0x1FFFFF`. Ford records it only as a header comment; no copy is stored in the image | Verified (ZC `6C9E`, ABB `B8A1` match their headers) |
+| **Internal image checksum** | Header at `0x1029C`: `0x102A0` u16 extra field, `0x102A2` u16 checksum, `0x102A4` three (start, end-inclusive) ranges, `0x102BC` count = 3. Rule: the 16-bit big-endian word sum over the three ranges, including `0x102A0`–`0x102A3`, is `0x0000`. Taken from the PCM's own check routine (ABB `0xBA8AC`, which walks the range table at `0x102A4`) and confirmed on all four files | Verified |
+| Checksum coverage | Everything from `0x102A0` to the end of the calibration. Only the 212 bytes of entry branches, ID strings and header at `0x10000`–`0x1029F` are outside it. The rest of the image is blank `0xFF` | Verified |
+| Builder fidelity | The builder reproduces Ford's ZC binary section byte for byte | Verified |
+| Code encoding | Classic PowerPC (Book E), not VLE. `0x10000` holds two entry branch instructions | Verified |
+| Data format | Big-endian IEEE float32 calibration data | Verified |
+| 2D table descriptors | `[n1 u8][n2 u8][00 00][ax1 ref][ax2 ref][table ptr]`, axis ref → `[count][ptr]` → (breakpoint, index) pairs. The first axis varies fastest | Verified |
+
+### Comparisons with Ford's standard releases
+
+| Check | Result | Confidence |
+|---|---|---|
+| 5BB is built on ABB | 5BB's ID block at `0x10050` contains "CR3AABB" | Verified |
+| 2012 2D tables | 471 of ABB's 475 2D tables are byte-identical, data and axes, in 5BB | Verified |
+| 2013 2D tables | 476 of ZC's 477 2D tables are byte-identical, data and axes, in 5BA | Verified |
+| Tables only in the TracKey files | 5BA has 680 2D tables. Most of the extra ones are named TracKey tables; only 6 unnamed tables are missing from ZC | Verified |
+| 5BB vs 5BA code | 74.4% identical after alignment; about 28 KB genuinely changed. This is expected between two strategy releases | Verified |
+| TracKey vs standard code | Different strategies. The code can't be compared directly, so it can't be checked against Ford stock | Verified (limitation) |
+| ABB and ZC authenticity | Ford release metadata, all CRCs valid, main sums match their headers | Verified |
+
+### Remaining 2D differences from standard
+
+| Year | Table | Difference | Assessment |
+|---|---|---|---|
+| 2013 | Fuel Base Open Loop Lost Fuel vs ECT vs Load (ZC `0x1A248C`; 5BA `0x1AC914` / `0x1ACAF4`) | 4–11 of 120 cells. ZC has small values (0.01–0.065) at about 60–90 °F, where 5BA has 0 | The same table differs in 2012 too, so this is probably a deliberate Ford TracKey choice rather than damage |
+| 2012 | The same Lost Fuel table (ABB `0x1A23DC`) | 4 cells | As above |
+| 2012 | Three 13x8 tables (ABB `0x1AEE74`, `0x1AF014`, `0x1AF764`; axes −200… × 30–180) | 5–12 cells each | Unexplained |
+
+---
+
+## 5. Open items
+
+| # | Item | Why it matters | Method | Status |
+|---|---|---|---|---|
+| 1 | **Get Ford's own TracKey VBFs** (MBTKAC5 / 5BB, MBTKB54 / 5BA) | The only direct proof of byte identity | Ford Performance TracKey install package, dealer IDS/FDRS calibration cache, or a Ford calibration archive | Open |
+| 2 | ~~Internal checksum at `0x102A0`~~ | — | Solved 2026-12-31 (section 4). ABB, ZC, 5BB and 5BA all **pass**. `tools/pcm_checksum.py` verifies any image or VBF | **Resolved** |
+| 2a | **Extra field at `0x102A0`** | `0x4CBE` in ABB and `0x0D1A` in ZC (Ford standard), but `0x0000` in both TracKey files. A routine at ABB `0xB4CD4` copies both halfwords into a buffer and runs a 510-byte loop seeded with `0x3791`, possibly a CVN (calibration verification number) calculation. If Ford's release process normally fills this field, the zeros could mean the TracKey builds skip that step, or that something cleared it | Work out the routine at ABB `0xB4CD4` and the function it calls (`0xB6F9C`), then check whether the TracKey code uses the field | Open |
+| 3 | **32 bytes at `0x1114CC`** (file offset `0x1014CC`) | Looks like a hash or signature. If it is, the range and algorithm would give a second integrity check | Compare the same location in ABB, ZC, 5BB and 5BA. Test SHA-1, SHA-256 and MD5 over candidate ranges | Open |
+| 4 | **Scalars and 1D curves vs standard** | Only 2D tables have been compared structurally. A backup artefact or edit in a scalar would currently go unnoticed | Align the scalar and curve areas of 5BB↔ABB and 5BA↔ZC, then explain every difference as TracKey logic or flag it | Open |
+| 5 | **Known 5BB-only values** | 5BB has 0.85 at `0x1813E1` where ABB, ZC and 5BA have 0.75, and two curves with 0.45 where ABB has 0.461 | Decide whether these are genuine 2012 TracKey values. The internal checksum passes, so they aren't corruption. Only item 1 can settle whether Ford set them | Unverified |
+| 6 | **Patches in the backups** | Some backup and tuning tools apply code patches, such as RPM-limit patches. A patched backup would not be Ford-original, and the checksum would still pass | Confirm with the backup tool that neither backup was patched. Also check the code of 5BA against 5BB for known patch areas | Open (needs you) |
+| 7 | **Backup completeness** | A missed or filled area in a backup would break byte identity | Check for unexpected `0xFF` or `0x00` runs inside the code and calibration areas, and compare the fill patterns with ABB and ZC. Confirm that the 8-byte entry vector at `0x10000` matches the expected branch form | Open |
+| 8 | **Explain the remaining 2D differences** (section 4) | Every difference from standard should have a TracKey explanation | Check whether the TracKey code reads those tables differently, or ask a Ford or TracKey source | Open |
+| 9 | **VBF header fields** | The rebuilt headers use ZC's and ABB's layout with each file's own part number. Fields Ford would have set (module part number, vehicle calibration, dates) are unknown | Only item 1 can supply these. Until then, keep the "rebuilt, not a Ford release" wording | Accepted limitation |
+
+### Priority
+
+1. Item 6: quick, and it rules out the simplest cause of non-originality.
+2. Item 2a, then item 3: the remaining integrity fields. (Item 2 is done.)
+3. Item 4.
+4. Item 1: ongoing, whenever a source appears.
+
+---
+
+## 6. Safety
+
+- Container CRCs, the main sum and the internal checksum are all correct. The `0x102A0` extra field and the 32 bytes at `0x1114CC` are still unexplained (items 2a and 3). **Flashing a rebuilt VBF is at your own risk** until those are resolved.
+- Never flash a file made for analysis, such as a marker-test export.
+
+---
+
+## 7. Supporting files
+
+| File | Contents |
+|---|---|
+| `tools/pcm_checksum.py` | Verifies the internal checksum of a PCM image or VBF, and prints the value that would make it pass |
+| `table_analysis/Boss302_descriptor_index.csv` | All 680 2D tables in 5BA: axes, table name where matched, whether identical in ZC |
+| `table_analysis/Boss302_table_map.csv` | 5BA: named tables mapped to addresses |
+| `table_analysis/Boss302_factory_table_map.csv` | ZC: named tables mapped to addresses. **The three Lost Fuel 8x15 placements (IDs 32740, 21323, 32741) are wrong**: they sit on 15x12 startup tables |
+| `table_analysis/Boss302_PCM_mapping.md` | Write-up of the table mapping, image layout and checksum |

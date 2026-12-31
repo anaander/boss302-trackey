@@ -1,0 +1,6 @@
+BINARY DIFF: 288 stock tables compared, 5 differ
+  Intake Valve Opening Angle vs. VCT Mapped Points n=1 max=25
+  Exhaust Valve Closing Angle vs. VCT Mapped Points n=1 max=25
+  Fuel Base Startup Open Loop Lost Fuel for BP n=160 max=0.58
+  Fuel Base Open Loop Lost Fuel vs. ECT. vs. Load n=83 max=0.19
+  Fuel Base Open Loop Lost Fuel for Flex Fuel n=95 max=0.175

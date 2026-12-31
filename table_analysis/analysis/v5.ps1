@@ -1,0 +1,9 @@
+. "$PSScriptRoot\vlib.ps1"
+$A=[IO.File]::ReadAllBytes("$d\image.bin");$B=[IO.File]::ReadAllBytes("$d\factory\image.bin")
+"TKfile 185470: "+[BitConverter]::ToString($A,0x185470,48);"factory 184F58: "+[BitConverter]::ToString($B,0x184F58,48)
+"IMEP: 1000..7000 axis paired with one constant value"
+foreach($im in @(@('factory',$B,0x1B5000),@('TKfile',$A,0x1C5000))){$r=$im[1];for($p=0x180000;$p -lt $im[2]-56;$p+=4){if($r[$p] -ne 0x44 -or $r[$p+1] -ne 0x7A){continue};$ok=$true;$v=Get-F $r ($p+4);for($i=0;$i -lt 7;$i++){if((Get-F $r ($p+8*$i)) -ne 1000*($i+1) -or (Get-F $r ($p+8*$i+4)) -ne $v){$ok=$false;break}};if($ok){"  $($im[0]) 0x$($p.ToString('X6')) value $v  (1180/value = $((1180/$v).ToString('G6')))"}}}
+$n=0;foreach($r in @(@("$PSScriptRoot\..\Boss302_factory_table_map.csv",@{'38222'='0x184F5C';'38224'='0x184F64'}),@("$PSScriptRoot\..\Boss302_table_map.csv",@{'38222'='0x185474';'3430'='0x18547C';'38224'='0x185484';'3431'='0x18548C'}))){ $m=Import-Csv $r[0];foreach($q in $m){if($r[1].ContainsKey($q.HPT_ID)){$q.Address=$r[1][$q.HPT_ID];$q.Layout='uint8 array';$q.DisplayFactor='1';$q.OtherCandidates='';$q.Confidence=if($q.HPT_ID -in '38222','3430'){'Probable'}else{'Inferred'};$q.Basis='byte pattern plus adjacent mapped-point tables';$n++}};$m|sort @{e={if($_.Address){0}else{1}}},Address|Export-Csv -NoTypeInformation -Encoding UTF8 $r[0]};"byte tables added: $n"
+"TK: "+((Test-Map (Import-Csv "$PSScriptRoot\..\Boss302_table_map.csv") "$PSScriptRoot\..\..\trackey\DR3A-SEMABM-5BA.VBF" 0x26A "$d\params.jsonl") -join "`n")
+"FACTORY: "+((Test-Map (Import-Csv "$PSScriptRoot\..\Boss302_factory_table_map.csv") "$PSScriptRoot\..\..\stock\DR3A-14C204-ZC.VBF" 0x399 "$d\params_factory.jsonl") -join "`n")
+foreach($f in 'Boss302_table_map','Boss302_factory_table_map'){"$f : "+((Import-Csv "$PSScriptRoot\..\$f.csv"|group Confidence|%{"$($_.Name) $($_.Count)"}) -join ', ')}

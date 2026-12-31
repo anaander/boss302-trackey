@@ -1,0 +1,13 @@
+TKfile 185470: 01-64-00-00-00-0A-0B-0B-0B-00-00-00-00-0C-0C-0C-0C-00-00-00-00-07-00-00-00-00-00-00-00-07-00-00-00-00-00-00-00-00-00-00-40-C0-00-00-40-80-00-00
+factory 184F58: 02-01-01-64-00-0A-0B-0B-0B-00-00-00-00-07-00-00-00-00-00-00-00-00-00-00-40-C0-00-00-40-80-00-00-40-A0-00-00-40-A0-00-00-47-A8-C0-00-47-A8-C0-00
+IMEP: 1000..7000 axis paired with one constant value
+  factory 0x1A38BC value 1600  (1180/value = 0.7375)
+  TKfile 0x1A92B4 value 1  (1180/value = 1180)
+  TKfile 0x1A990C value 90  (1180/value = 13.1111)
+  TKfile 0x1AE154 value 1600  (1180/value = 0.7375)
+  TKfile 0x1B1BE8 value 0  (1180/value = ì)
+byte tables added: 6
+TK: 473 placed tables, 25861 cells, 0 failed
+FACTORY: 316 placed tables, 16481 cells, 0 failed
+Boss302_table_map : Probable 18, Inferred 237, Confirmed 218, Unresolved 71, Ambiguous 54, Not found 1
+Boss302_factory_table_map : Probable 15, Inferred 30, Confirmed 271, Unresolved 52, Ambiguous 21, Not found 2

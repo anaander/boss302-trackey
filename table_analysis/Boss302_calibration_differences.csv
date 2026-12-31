@@ -1,0 +1,6 @@
+﻿"Name","HPT_ID","FactoryAddress","TrackKeyFileAddress","ValuesDiffering","LargestRawDifference","Category"
+"Intake Valve Opening Angle vs. VCT Mapped Points","38151","0x19346C","0x194A34","1","25","Engine > Airflow > Variable Camshaft > Mapped Points > Intake Valve Opening Angle vs. VCT Mapped Points"
+"Exhaust Valve Closing Angle vs. VCT Mapped Points","38150","0x1934A8","0x194A70","1","25","Engine > Airflow > Variable Camshaft > Mapped Points > Exhaust Valve Closing Angle vs. VCT Mapped Points"
+"Fuel Base Startup Open Loop Lost Fuel for BP","32743","0x1A194C","0x1AC374","160","0.58","Engine > Fuel > Open Loop / Base > Lost Fuel > Fuel Base Startup Open Loop Lost Fuel for BP"
+"Fuel Base Open Loop Lost Fuel vs. ECT. vs. Load","32740","0x1A1EEC","0x1AC914","83","0.19","Engine > Fuel > Open Loop / Base > Lost Fuel > Fuel Base Open Loop Lost Fuel vs. ECT. vs. Load"
+"Fuel Base Open Loop Lost Fuel for Flex Fuel","21323","0x1A20CC","0x1ACCD4","95","0.175","Engine > Fuel > Open Loop / Base > Lost Fuel > Fuel Base Open Loop Lost Fuel for Flex Fuel"

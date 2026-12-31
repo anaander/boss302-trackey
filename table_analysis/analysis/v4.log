@@ -1,0 +1,12 @@
+BYTES: emission[0,10,11,11,11] factory: 0x184F5C | TKfile: 0x185474
+BYTES: stability[0,7,0,0,0,0,0] factory: 0x184F64 | TKfile: 0x185484 0x18548C
+IMEP single 1180.0 floats, factory:  | TKfile: 
+params_factory [ECM] 38222 - VCT Emission Reduction Mapped Points : =Mapped Point 0=0 1=10 2=11 3=11 4=11
+params_factory [ECM] 38224 - VCT Optimal Stability Mapped Points : =Mapped Point 0=0 1=7 2=0 3=0 4=0 5=0 6=0
+params_factory [ECM] 44796 - Torque Max IMEP Limit vs. Engine Speed : = 1,000=1,180 2,000=1,180 3,000=1,180 4,000=1,180 5,000=1,180 6,000=1,180 7,000=1,180
+params [ECM] 38222 - VCT Emission Reduction Mapped Points : =Mapped Point 0=0 1=10 2=11 3=11 4=11
+params [ECM] 38224 - VCT Optimal Stability Mapped Points : =Mapped Point 0=0 1=7 2=0 3=0 4=0 5=0 6=0
+params [ECM] 3430 - VCT Emission Reduction Mapped Points - Track Key : =Mapped Point 0=0 1=12 2=12 3=12 4=12
+params [ECM] 3431 - VCT Optimal Stability Mapped Points - Track Key : =Mapped Point 0=0 1=7 2=0 3=0 4=0 5=0 6=0
+fm: Torque Max IMEP Limit vs. Engine Speed n=0 
+HASH hptA 1A59C909 vbfA 34A7A59E vbfB D861FC18; openfile modified 03/06/2023 15:21:46

@@ -1,0 +1,24 @@
+fa axes testable 359: one idx 244, several idx 22, plain only 0, none 93
+  MAF Temp Compensation vs. Airflow vs. IAT row :: idx 18834C k1 :: -22|5|32|59|77|104|140|176|212
+  MAF Temp Compensation vs. Airflow vs. IAT col :: idx 1882FC k1 :: 0.01|0.02|0.12|0.17|0.22|0.25|0.30|0.38|0.50|0.58
+  Fuel Base Cold vs. ECT vs. Load row ::  :: 0.15|0.22|0.33|0.40|0.50|0.60|0.70|0.87
+  Fuel Base Cold vs. ECT vs. Load col :: idx 1A0454 k1 :: -40|-20|0|20|35|50|60|70|90|120|150|180|200|220|240
+  Spark Borderline Knock - VCT Mapped Point 0 vs. RPM vs. Load row ::  :: 0.20|0.35|0.40|0.45|0.55|0.65|0.75|0.90|1.10
+  Spark Borderline Knock - VCT Mapped Point 0 vs. RPM vs. Load col ::  :: 600|750|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,000|7,500
+  Spark MBT - VCT Mapped Point 0 vs. RPM vs. Load row ::  :: 0.10|0.20|0.30|0.40|0.50|0.65|0.80|0.95|1.10
+  Spark MBT - VCT Mapped Point 0 vs. RPM vs. Load col ::  :: 600|800|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Knock Retard Limit row :: idx 1A444C k1; idx 1A7D14 k1 :: 0.30|0.40|0.50|0.60|0.70|0.80|0.90|1.00
+  Knock Retard Limit col :: idx 1A4704 k1 :: 1,000|1,500|2,000|2,500|3,000|3,500|4,000|4,500|5,500|6,000
+  Indicated Engine Torque - VCT Mapped Point 0 vs. RPM vs. Load row :: idx 1972A4 k1 :: 0.10|0.15|0.20|0.30|0.40|0.50|0.65|0.80|0.95|1.10
+  Indicated Engine Torque - VCT Mapped Point 0 vs. RPM vs. Load col :: idx 197254 k1 :: 600|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Indicated Engine Torque Inverse - VCT Mapped Point 0 vs. RPM vs Torque row :: idx 197204 k0.7375621 :: 0|37|81|125|177|236|295|354|413|531
+  Indicated Engine Torque Inverse - VCT Mapped Point 0 vs. RPM vs Torque col :: idx 197254 k1 :: 600|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Driver Demand Engine Torque row :: idx 1B1BA0 k1; idx 1B1BF0 k1; idx 1B1C40 k1 :: 15|42|66|92|121|172|241|312|406|542
+  Driver Demand Engine Torque col :: idx 1B1A10 k1; idx 1B1A60 k1; idx 1B1AB0 k1; idx 1B1B00 k1 :: 350|650|1,000|1,500|2,000|3,000|3,500|4,250|5,500|6,850
+none examples:
+  VE Correction vs. ACT vs. ECT row -20|0|20|60|100|150|200|240
+  VE Correction vs. ACT vs. ECT col -20|0|20|60|100|150|200|240
+  VCT Optimum Stability Distance col 750|1,500|2,000|3,000|4,000|6,000|6,000
+  O2 Heater Tip Temperature vs. EGT vs. Duty Cycle row 0.0|5.0|6.0|10.0|25.0|50.0|95.0|100.0
+  Fuel Base Cold vs. ECT vs. Load row 0.15|0.22|0.33|0.40|0.50|0.60|0.70|0.87
+  Fuel Base Cold (Flex Fuel) row 0.15|0.22|0.33|0.40|0.50|0.60|0.70|0.87

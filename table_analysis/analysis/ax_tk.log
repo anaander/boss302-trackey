@@ -1,0 +1,30 @@
+tk axes testable 574: one idx 104, several idx 292, plain only 0, none 178
+  MAF Temp Compensation vs. Airflow vs. IAT row :: idx 1888FC k1 :: -22|5|32|59|77|104|140|176|212
+  MAF Temp Compensation vs. Airflow vs. IAT col :: idx 1888AC k1 :: 0.01|0.02|0.12|0.17|0.22|0.25|0.30|0.38|0.50|0.58
+  Fuel Base Cold vs. ECT vs. Load row ::  :: 0.15|0.22|0.33|0.40|0.50|0.60|0.70|0.87
+  Fuel Base Cold vs. ECT vs. Load col :: idx 1AA1D4 k1; idx 1AA24C k1 :: -40|-20|0|20|35|50|60|70|90|120|150|180|200|220|240
+  Spark Borderline Knock - VCT Mapped Point 0 vs. RPM vs. Load row ::  :: 0.20|0.35|0.40|0.45|0.55|0.65|0.75|0.90|1.10
+  Spark Borderline Knock - VCT Mapped Point 0 vs. RPM vs. Load col ::  :: 600|750|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,000|7,500
+  Spark MBT - VCT Mapped Point 0 vs. RPM vs. Load row ::  :: 0.10|0.20|0.30|0.40|0.50|0.65|0.80|0.95|1.10
+  Spark MBT - VCT Mapped Point 0 vs. RPM vs. Load col ::  :: 600|800|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Knock Retard Limit row :: idx 1AEE60 k1; idx 1AEEA0 k1; idx 1B37B0 k1; idx 1B37F8 k1 :: 0.30|0.40|0.50|0.60|0.70|0.80|0.90|1.00
+  Knock Retard Limit col :: idx 1AF200 k1; idx 1AF250 k1 :: 1,000|1,500|2,000|2,500|3,000|3,500|4,000|4,500|5,500|6,000
+  Indicated Engine Torque - VCT Mapped Point 0 vs. RPM vs. Load row :: idx 19C57C k1; idx 19C5CC k1 :: 0.10|0.15|0.20|0.30|0.40|0.50|0.65|0.80|0.95|1.10
+  Indicated Engine Torque - VCT Mapped Point 0 vs. RPM vs. Load col :: idx 19C4DC k1; idx 19C52C k1 :: 600|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Indicated Engine Torque Inverse - VCT Mapped Point 0 vs. RPM vs Torque row :: idx 19C43C k0.7375621; idx 19C48C k0.7375621 :: 0|37|81|125|177|236|295|354|413|531
+  Indicated Engine Torque Inverse - VCT Mapped Point 0 vs. RPM vs Torque col :: idx 19C4DC k1; idx 19C52C k1 :: 600|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Indicated Engine Torque - VCT Mapped Point 0 - Track Key row :: idx 19C57C k1; idx 19C5CC k1 :: 0.10|0.15|0.20|0.30|0.40|0.50|0.65|0.80|0.95|1.10
+  Indicated Engine Torque - VCT Mapped Point 0 - Track Key col :: idx 19C4DC k1; idx 19C52C k1 :: 600|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Indicated Engine Torque Inverse - VCT Mapped Point 0 - Track Key row :: idx 19C43C k0.7375621; idx 19C48C k0.7375621 :: 0|37|81|125|177|236|295|354|413|531
+  Indicated Engine Torque Inverse - VCT Mapped Point 0 - Track Key col :: idx 19C4DC k1; idx 19C52C k1 :: 600|1,000|1,500|2,000|2,500|3,000|4,000|5,000|6,250|7,500
+  Driver Demand Engine Torque row :: idx 1C07C0 k1; idx 1C0810 k1; idx 1C0860 k1; idx 1C08B0 k1 :: 15|42|66|92|121|172|241|312|406|542
+  Driver Demand Engine Torque col :: idx 1C05E0 k1; idx 1C0630 k1; idx 1C0680 k1; idx 1C06D0 k1; idx 1C0720 k1 :: 350|650|1,000|1,500|2,000|3,000|3,500|4,250|5,500|6,850
+  Driver Demand Engine Torque (Track Key) row :: idx 1C07C0 k1; idx 1C0810 k1; idx 1C0860 k1; idx 1C08B0 k1 :: 15|42|66|92|121|172|241|312|406|542
+  Driver Demand Engine Torque (Track Key) col :: idx 1C05E0 k1; idx 1C0630 k1; idx 1C0680 k1; idx 1C06D0 k1; idx 1C0720 k1 :: 350|650|1,000|1,500|2,000|3,000|3,500|4,250|5,500|6,850
+none examples:
+  VE Correction vs. ACT vs. ECT row -20|0|20|60|100|150|200|240
+  VE Correction vs. ACT vs. ECT col -20|0|20|60|100|150|200|240
+  VCT Optimum Stability Distance col 750|1,500|2,000|3,000|4,000|6,000|6,000
+  VCT Fuel Economy Distance Compensation - Track Key row 0|1|2|3|4|5|5|5|5|5|5|5|5|5|5
+  VCT Optimum Stability Distance - Track Key col 750|1,500|2,000|3,000|4,000|6,000|6,000
+  O2 Heater Tip Temperature vs. EGT vs. Duty Cycle row 0.0|5.0|6.0|10.0|25.0|50.0|95.0|100.0

@@ -1,0 +1,47 @@
+# Boss 302 factory TracKey PCM images
+
+This project rebuilds the 2012 and 2013 Mustang Boss 302 TracKey PCM images so that they are as close as possible to Ford's originals, ideally byte-identical. Ford's standard production releases serve as the reference.
+
+Status, findings and open items are in [project.md](project.md).
+
+## Files
+
+| Path | Contents |
+|---|---|
+| `trackey/CR3A-SEMABM-5BB.VBF` | 2012 TracKey (strategy MBTKAC5), rebuilt from a PCM backup |
+| `trackey/DR3A-SEMABM-5BA.VBF` | 2013 TracKey (strategy MBTKB54), rebuilt from a PCM backup |
+| `stock/CR3A-14C204-ABB.VBF` | 2012 standard Ford production release (FPRD1F5) |
+| `stock/DR3A-14C204-ZC.VBF` | 2013 standard Ford production release (FPRH1F5) |
+| `tools/pcm_checksum.py` | Verifies the PCM's internal checksum |
+| `table_analysis/` | Table maps, the descriptor index and a write-up of the image layout |
+
+## Verify
+
+```sh
+python3 tools/pcm_checksum.py trackey/*.VBF stock/*.VBF
+```
+
+All four files should print `PASS`. The script also accepts a raw PCM backup image (starting at `0x10000`).
+
+## Key facts
+
+- **Addresses** are real PCM addresses. In a raw backup image, the file offset is the address minus `0x10000`.
+- **VBF container:** CRC16-CCITT on each block, CRC32 over the file body, and a 16-bit byte-sum "main array checksum" recorded in the header.
+- **Internal checksum:**
+  - Location: the header at `0x102A0`.
+  - Rule: the 16-bit word sum over the three listed ranges must be `0x0000`.
+  - Coverage: everything except the 212 bytes of IDs at `0x10000`–`0x1029F`.
+- **Comparison with Ford's standard releases:**
+
+  | Year | 2D tables identical (data and axes) |
+  |---|---|
+  | 2013 | 476 of ZC's 477 are identical in 5BA |
+  | 2012 | 471 of ABB's 475 are identical in 5BB |
+
+## Status
+
+Both TracKey images pass every check available, but they are **not proven** identical to Ford's releases. Proof needs Ford's own TracKey VBFs.
+
+The rebuilt VBF headers say they are rebuilds, not Ford releases.
+
+**Do not flash any file made for analysis.** Flashing a rebuilt VBF is at your own risk.
