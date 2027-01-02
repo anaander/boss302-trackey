@@ -33,7 +33,7 @@ python3 -m copperhead simulate "$target" --current "$stock"
 python3 -m copperhead simulate trackey/CR3A-SEMABM-5BB.VBF --current stock/CR3A-14C204-ABB.VBF
 ```
 
-At handoff all 26 tests passed. Both runs verified 2,031,616 bytes in memory. Expected SHA-256 values cover the application and calibration at PCM addresses `0x10000–0x1FFFFF`, excluding the VBF header and any raw prefix.
+At handoff all 27 tests passed. Both runs verified 2,031,616 bytes in memory. Expected SHA-256 values cover the application and calibration at PCM addresses `0x10000–0x1FFFFF`, excluding the VBF header and any raw prefix.
 
 | Target | Expected image SHA-256 |
 |---|---|
@@ -82,8 +82,8 @@ python3 -m copperhead --log "$HOME/copperhead-$(date +%Y%m%d-%H%M%S).jsonl" pref
 
 2. Have the owner enter the VIN from the vehicle label at the private prompt. The tool resets adapter session settings, identifies STN firmware, samples voltage before and after the queries and reads Mode 09 VIN, calibration IDs and calibration verification numbers (CVNs). Default baud is 115200. A missing or invalid VIN, check-digit failure or independent VIN mismatch stops the read. Live preflight checks the model-year code and reports whether the target calibration ID appears. A different reported ID deserves investigation, especially on a stock car. It cannot establish byte equality.
 3. **Acceptance criteria** — met for the owner's car on 2027-01-02 (stable IDs/CVNs, confirmed independent VIN match, expected year code `D`, verified log redaction; see "Hardware session"). Repeat on any new unit before trusting it. Keep the full VIN and real session logs out of Git. Logs retain the last four characters and calibration IDs. Add synthetic fixtures for any further observed formatting or error cases to `tests/test_copperhead.py`. Record adapter firmware and test outcomes. Leave IPC status unverified pending independent evidence.
-4. **Without hardware**, extend mock coverage for live preflight through the CLI. A valid US 2013 VIN, a wrong-year target, a blank donor PCM, an interrupted multiline reply, trailing-frame padding, response-pending frames and failure-path log redaction are now covered. The one remaining seam is the end-to-end CLI `run()` -> `check_year` wiring via a mocked serial port in a subprocess. Check that malformed data cannot yield a successful identity report. Keep all 26 baseline tests passing.
-5. **Later work** — collect documentation for the exact hardware revision, supported full strategy transitions, vehicle configuration preservation and recovery. Benchmark any future supported programming backend on a spare controller. Do not treat file order, a successful simulation, a voucher or a shared ECU family as sufficient evidence to program a car.
+4. **Without hardware**, extend mock coverage for live preflight through the CLI. A valid US 2013 VIN, a wrong-year target, a blank donor PCM, an interrupted multiline reply, trailing-frame padding, response-pending frames, failure-path log redaction and the end-to-end `run()` -> `check_year` wiring (`test_live_preflight_cli_path`) are now covered. Check that malformed data cannot yield a successful identity report. Keep all 27 baseline tests passing.
+5. **Later work** — collect documentation for the exact hardware revision, supported full strategy transitions, vehicle configuration preservation and recovery. The backup-first invariant and write-sequence design below gate any of this. Benchmark any future supported programming backend on a spare controller. Do not treat file order, a successful simulation, a voucher or a shared ECU family as sufficient evidence to program a car.
 
 ## Where to work
 
@@ -108,6 +108,20 @@ python3 -m copperhead --log "$HOME/copperhead-$(date +%Y%m%d-%H%M%S).jsonl" pref
 - Preserve the original reference files. Stock VBFs came from Ford. The owner reports the TracKey files were rebuilt from raw exports of HP Tuners reads. Original HPT files and extractor are unavailable. Integrity checks cannot prove Ford release identity. A second car corroborated 2012. The archived 2013 raw match is a reconstruction check.
 - The 2013 seller photo showed DZW2, DR3A-12A650-ZC, DR3A-12B684-BA and Continental 5WY8908. The photo was of a reference unit. MPC5554 is the leading family-level candidate, unconfirmed on the owner's board. Broaden research to other Copperhead applications while checking physical compatibility per unit.
 - The four files omit the first 64 KiB. Both archived raw prefixes contain only FF. No standalone programming loader or validated transport procedure was located. The two TracKey images change executable strategy as well as calibration. No physical write, recovery, key activation or IPC alignment has been demonstrated by this project.
+- **Backup-first invariant.** Any write sequence MUST begin by reading the target PCM's full existing image to a file and verifying that file offline before any erase or write, and MUST refuse to start without a saved, verified backup. No full-image read exists yet (Mode 09 reads identifiers only); capturing `0x10000-0x1FFFFF` needs UDS `ReadMemoryByAddress` (0x23), likely behind `0x27` security access, over ISO-TP — an unvalidated transport here. Offline tooling already verifies a raw `0x1F0000`/`0x200000` backup, so a capture is immediately checkable.
 - Review the root README's wide-open-throttle fueling warning before considering any vehicle use. Keep analysis exports separate from original firmware.
 
-Update this handoff when the baseline, hardware evidence or next milestone changes. Record what was measured on hardware separately from simulated results.
+## Write sequence (design only — not implemented)
+
+No write, erase, security-access or memory-read code exists. This is the intended shape so the backup-first invariant is built in from the start, not bolted on. Each step must pass before the next begins; any failure aborts without having touched flash.
+
+1. **Identify & gate.** Confirm adapter, voltage, independent VIN match and expected year code (today's read-only `preflight` path). Refuse on a donor/blank VIN or year mismatch.
+2. **Backup (mandatory step one of writing).** Read the full `0x10000-0x1FFFFF` image via the future UDS `0x23`/`0x27` transport and write it to a timestamped file outside Git. Re-read or CRC-verify the capture against the module before trusting it.
+3. **Verify the backup offline.** Run `firmware.load` + `verify()` (PCM checksum, GOST calibration hash where present) on the saved file. A write MUST NOT proceed unless a saved backup exists and verifies. Retain it as the recovery image.
+4. **Preconditions on the target image.** Recognized reference, compatible `erase` layout, block addresses/CRCs, main-array sum, and a deliberate, logged decision about the strategy transition and any IPC/immobilizer/config implications. Stable voltage throughout.
+5. **Erase / write / read-back.** Only against a spare controller first, never the owner's running car. After writing, read the image back and confirm it byte-matches the intended target.
+6. **Recovery path.** If read-back fails, re-flash the step-3 backup and re-verify. Document every outcome; a successful in-memory `simulate` is not evidence any of this works on hardware.
+
+Record what was measured on hardware separately from simulated results.
+
+Update this handoff when the baseline, hardware evidence or next milestone changes.
