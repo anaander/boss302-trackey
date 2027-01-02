@@ -1,10 +1,11 @@
+import argparse
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 import zlib
 
 from copperhead import diagnostics, firmware, offline, reports, vehicle
@@ -216,3 +217,42 @@ class SerialTests(unittest.TestCase):
                 diagnostics, "adapters", return_value=[dict(port="COM1", description="OBDLink")] * 2):
             with self.assertRaisesRegex(ValueError, "unique"):
                 diagnostics.read_vehicle(None, 115200, Mock())
+
+    def test_live_preflight_cli_path(self):
+        # End-to-end run() -> read_vehicle -> check_year over a mocked serial port,
+        # using the real Mode 09 framing observed on hardware (padding + pending frames).
+        from copperhead import __main__ as cli
+        chars = list("1FA6P8CF0D5100001")  # index 9 (year) = D for 2013
+        chars[8] = "0123456789X"[sum(int(vehicle.VALUES[c]) * w
+                                     for c, w in zip(chars, vehicle.WEIGHTS)) % 11]
+        vin = "".join(chars)
+        self.assertEqual(vehicle.validate_vin(vin), vin)
+        data = bytes([0x49, 0x02, 0x01]) + vin.encode("ascii")  # 20 bytes
+        rows = [data[0:6], data[6:13], data[13:20]]
+        vin_reply = ("\r".join([f"{len(data):03X}"] +
+                     [f"{i}: " + r.hex(" ") for i, r in enumerate(rows)]) + "\r>").encode("ascii")
+
+        port = Mock()
+        port.write.side_effect = len
+        port.read_until.side_effect = [b"STN2232 v5.9.5\r>"] + [b"OK\r>"] * 8 + [
+            b"12.6V\r>",
+            vin_reply,
+            b"013\r0: 49 04 01 4D 42 54\r1: 4B 42 35 34 2E 48 33\r2: 32 00 00 00 00 00 00\r>",
+            b"7F 09 78\r7F 09 78\r49 06 01 AE 94 D5 58\r>",
+            b"12.6V\r>"]
+        fake_serial = MagicMock()
+        fake_serial.Serial.return_value.__enter__.return_value = port
+
+        args = argparse.Namespace(command="preflight", image=str(TRACK), current=None,
+                                  port="COM-TEST", baud=115200, check_vin=True)
+        with patch.dict(sys.modules, {"serial": fake_serial}), \
+                patch.object(cli, "getpass", lambda *a, **k: vin):
+            result = cli.run(args, lambda *a, **k: None)
+
+        self.assertEqual(result["reference_year"], 2013)
+        self.assertTrue(result["year_code_match"])
+        self.assertEqual(result["vehicle"]["vin_match"], "confirmed")
+        self.assertEqual(result["vehicle"]["calibration_ids"], ["MBTKB54.H32"])
+        self.assertEqual(result["vehicle"]["cvns"], ["AE94D558"])
+        # Different identifier namespaces: a correct car still reports this false.
+        self.assertFalse(result["target_id_reported"])
