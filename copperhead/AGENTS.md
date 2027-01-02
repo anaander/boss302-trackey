@@ -1,9 +1,9 @@
 # Copperhead agent handoff
 
-Updated 2027-01-01 · [Repository](https://github.com/anaander/boss302-trackey) · branch `main`
-Verified code baseline `88eb33e67903346e53877658fdc85f72c15caecb`
+Updated 2027-01-02 · [Repository](https://github.com/anaander/boss302-trackey) · branch `main`
+Verified code baseline `cb85452725b019bd333b5eb3b5a37903241b7cff`
 
-**Start here.** The Python CLI verifies firmware and simulates copies in memory. Its vehicle interface is read-only and has only been tested with mock serial responses. The next milestone is a verified OBDLink EX identification session on the owner's working 2013 Boss 302. No live flasher, IPC query, key provisioning or recovery backend exists.
+**Start here.** The Python CLI verifies firmware and simulates copies in memory. Its read-only vehicle interface has now completed one verified OBDLink EX identification session on the owner's working 2013 Boss 302 (2027-01-02; see "Hardware session" below) and is no longer mock-only. The next milestone is documentation of the exact hardware revision and supported strategy transitions, plus independent IPC/immobilizer evidence. No live flasher, IPC query, key provisioning or recovery backend exists.
 
 This file can travel separately from the checkout. Obtain the repository above to run the code. All paths below are relative to the repository root. At handoff, local `main` and the locally cached `origin/main` both pointed to the baseline. Check the current Git state before starting. This snapshot does not imply any later work was published.
 
@@ -33,7 +33,7 @@ python3 -m copperhead simulate "$target" --current "$stock"
 python3 -m copperhead simulate trackey/CR3A-SEMABM-5BB.VBF --current stock/CR3A-14C204-ABB.VBF
 ```
 
-At handoff all 18 tests passed. Both runs verified 2,031,616 bytes in memory. Expected SHA-256 values cover the application and calibration at PCM addresses `0x10000–0x1FFFFF`, excluding the VBF header and any raw prefix.
+At handoff all 26 tests passed. Both runs verified 2,031,616 bytes in memory. Expected SHA-256 values cover the application and calibration at PCM addresses `0x10000–0x1FFFFF`, excluding the VBF header and any raw prefix.
 
 | Target | Expected image SHA-256 |
 |---|---|
@@ -42,9 +42,32 @@ At handoff all 18 tests passed. Both runs verified 2,031,616 bytes in memory. Ex
 
 A successful same-year stock-to-TracKey run reports `same_strategy=false` and `live_programming=unavailable`. A zero exit from preflight means a report was produced. Read its fields. Offline preflight can report a mismatch and still exit zero. Simulation rejects unknown references or incompatible pairs. The optional `--fault interrupt` and `--fault corrupt` simulations should exit nonzero. Discarding a memory buffer cannot demonstrate physical recovery.
 
+## Hardware session (2027-01-02) — measured, not simulated
+
+First verified live read on the owner's 2013 Boss 302, parked, ignition on, engine off, via OBDLink EX on macOS (`/dev/cu.usbserial-223230241074`). Measured values:
+
+| Field | Value |
+|---|---|
+| Adapter firmware | `STN2232 v5.9.5` |
+| Battery voltage (before/after) | 12.6 V / 12.6 V, stable |
+| Mode 09 VIN | independent label match **confirmed**; masked `…9055`; year code `D` (2013) |
+| Mode 09 calibration ID (PID 04) | `MBTKB54.H32` — the MBTK (TracKey) strategy is active |
+| Mode 09 CVN (PID 06) | `AE94D558` |
+| Repeatability | identical IDs/CVNs across three reads |
+| Session log redaction | verified locally; `VIN redacted` marker present, no unmasked 17-char VIN in the file |
+
+Two real-ECU framing behaviors that the mock fixtures never exercised were found and fixed in `copperhead/reports.py`, with synthetic fixtures added from the observed non-VIN frames:
+
+- The adapter reports the true ISO-TP length but prints trailing CAN-frame padding (a declared 0x13/19-byte CALID arrived as 20 bytes). `decode_report` now trusts the length, truncates padding, and errors only on a genuinely short read.
+- The PCM emits ISO 14229 "response pending" frames (`7F 09 78`) while busy, which preceded the real CVN reply. `decode_report` now drops them.
+
+A first read attempt failed with `Incomplete OBD response` while the port read `0.0V` / `CAN ERROR`: this was a lost OBD-port connection (reseating the adapter with the key on restored `12.6V` and communication), not a parser fault. Power/voltage is a prerequisite to any read.
+
+**Still unverified after this session:** IPC alignment, immobilizer/key provisioning, exact hardware revision, and vehicle configuration. A confirmed PCM VIN, CALID and CVN do not establish any of these, nor byte-level firmware equality.
+
 ## Next session
 
-1. **With hardware available**, use a parked car with ignition on and engine off. Close competing diagnostic applications. The last port inventory showed no identifiable OBDLink. Use an explicit port selected from the actual list. The following example uses a POSIX shell and keeps logs outside Git.
+1. **To repeat the validated read** (procedure now proven on hardware), use a parked car with ignition on and engine off. Close competing diagnostic applications. On the 2027-01-02 session the OBDLink EX enumerated only after it was connected to the Mac over USB; confirm a non-zero `ATRV` voltage before trusting a read. Use an explicit port selected from the actual list. The following example uses a POSIX shell and keeps logs outside Git.
 
 ```sh
 python3 -m venv "$HOME/.venvs/copperhead"
@@ -58,8 +81,8 @@ python3 -m copperhead --log "$HOME/copperhead-$(date +%Y%m%d-%H%M%S).jsonl" pref
 ```
 
 2. Have the owner enter the VIN from the vehicle label at the private prompt. The tool resets adapter session settings, identifies STN firmware, samples voltage before and after the queries and reads Mode 09 VIN, calibration IDs and calibration verification numbers (CVNs). Default baud is 115200. A missing or invalid VIN, check-digit failure or independent VIN mismatch stops the read. Live preflight checks the model-year code and reports whether the target calibration ID appears. A different reported ID deserves investigation, especially on a stock car. It cannot establish byte equality.
-3. **Acceptance criteria** — repeat the read, confirm stable IDs and CVNs, confirm the independent VIN match and expected year code, and inspect log redaction locally. Keep the full VIN and real session logs out of Git. Logs retain the last four characters and calibration IDs. Add synthetic fixtures for observed formatting and error cases to `tests/test_copperhead.py`. Record adapter firmware and test outcomes. Leave IPC status unverified pending independent evidence.
-4. **Without hardware**, extend mock coverage for live preflight through the CLI. Test a valid US 2013 VIN, a wrong-year target, a blank donor PCM, an interrupted multiline reply and log redaction on failures. Check that malformed data cannot yield a successful identity report. Keep all 18 baseline tests passing.
+3. **Acceptance criteria** — met for the owner's car on 2027-01-02 (stable IDs/CVNs, confirmed independent VIN match, expected year code `D`, verified log redaction; see "Hardware session"). Repeat on any new unit before trusting it. Keep the full VIN and real session logs out of Git. Logs retain the last four characters and calibration IDs. Add synthetic fixtures for any further observed formatting or error cases to `tests/test_copperhead.py`. Record adapter firmware and test outcomes. Leave IPC status unverified pending independent evidence.
+4. **Without hardware**, extend mock coverage for live preflight through the CLI. A valid US 2013 VIN, a wrong-year target, a blank donor PCM, an interrupted multiline reply, trailing-frame padding, response-pending frames and failure-path log redaction are now covered. The one remaining seam is the end-to-end CLI `run()` -> `check_year` wiring via a mocked serial port in a subprocess. Check that malformed data cannot yield a successful identity report. Keep all 26 baseline tests passing.
 5. **Later work** — collect documentation for the exact hardware revision, supported full strategy transitions, vehicle configuration preservation and recovery. Benchmark any future supported programming backend on a spare controller. Do not treat file order, a successful simulation, a voucher or a shared ECU family as sufficient evidence to program a car.
 
 ## Where to work

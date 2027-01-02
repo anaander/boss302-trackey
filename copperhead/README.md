@@ -55,7 +55,9 @@ port whose description contains OBDLink. Preflight always stays offline
 unless given a port. Adapter settings are reset for the session. The tool
 reads STN firmware identification, samples adapter voltage before and after
 the vehicle queries, and requests PCM VIN, calibration IDs and CVNs through
-OBD Mode 09. Serial responses have only been tested with mocks.
+OBD Mode 09. Serial parsing was validated against a live OBDLink EX
+(STN2232 v5.9.5) on a 2013 Boss 302 on 2027-01-02; the test fixtures remain
+synthetic. See `copperhead/AGENTS.md` for the measured hardware session.
 
 Use `--check-vin` to enter the VIN from the car's label at the hidden prompt.
 The US VIN check digit is validated even when the optional prompt is omitted.
