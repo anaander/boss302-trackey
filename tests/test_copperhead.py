@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 import zlib
 
-from copperhead import diagnostics, firmware, offline, vehicle
+from copperhead import diagnostics, firmware, offline, reports, vehicle
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK = ROOT / "stock/DR3A-14C204-ZC.VBF"
@@ -59,6 +59,32 @@ class OfflineTests(unittest.TestCase):
         bad[0x180123] ^= 1
         with self.assertRaisesRegex(ValueError, "PCM checksum"):
             firmware.Firmware(bytes(bad), self.stock.manifest).verify()
+
+    def test_gosthash_outcomes(self):
+        # The real TracKey image has a single-bit mask and passes.
+        info, ok, _ = firmware.pcm_gosthash.check(self.track.data)
+        self.assertIs(ok, True)
+        self.assertEqual(self.track.verify()["calibration_hash"], "pass")
+        with patch.object(firmware.pcm_gosthash, "check", return_value=(info, None, None)):
+            # Hash depends on RAM bytes absent from the image: unverifiable, not corrupt.
+            self.assertEqual(self.track.verify()["calibration_hash"], "unverifiable")
+        with patch.object(firmware.pcm_gosthash, "check", return_value=(info, False, None)):
+            with self.assertRaisesRegex(ValueError, "Calibration hash mismatch"):
+                self.track.verify()
+        # A wrong hashed range is structural and still fails regardless of ok.
+        with patch.object(firmware.pcm_gosthash, "check",
+                          return_value=(dict(info, end=info["end"] + 2), True, None)):
+            with self.assertRaisesRegex(ValueError, "range"):
+                self.track.verify()
+
+    def test_row_counter_wraps(self):
+        # 29 four-byte IDs -> 119 bytes -> 17 CAN rows; row 16's counter wraps F->0.
+        payload = bytes([0x49, 0x04, 29]) + bytes(range(116))
+        rows = [payload[o:o + 7] for o in range(0, len(payload), 7)]
+        self.assertEqual(len(rows), 17)
+        lines = [f"{len(payload):03X}"] + [f"{i & 0xF:X}: " + r.hex(" ") for i, r in enumerate(rows)]
+        self.assertTrue(lines[-1].startswith("0:"))
+        self.assertEqual(len(reports.decode_report(lines, 4, 4)), 29)
 
     def test_changes(self):
         report = firmware.compare(self.stock, self.track)
@@ -128,9 +154,50 @@ class SerialTests(unittest.TestCase):
     def test_year_code(self):
         car = dict(vin_year_code="D", calibration_ids=["source"])
         result = vehicle.check_year(dict(reference_year=2013, target="dest"), car)
-        self.assertFalse(result["target_id_reported"])
+        self.assertFalse(result["target_id_reported"])  # genuine mismatch
+        # Embedded part and Mode 09 cal ID differ only in punctuation: still a match.
+        matched = vehicle.check_year(dict(reference_year=2013, target="DR3A-SEMABM-5BA"),
+                                     dict(vin_year_code="D", calibration_ids=["DR3ASEMABM5BA"]))
+        self.assertTrue(matched["target_id_reported"])
         with self.assertRaises(ValueError):
             vehicle.check_year(dict(reference_year=2012), car)
+
+    def test_adapter_error_reply(self):
+        # A non-hex adapter error must surface as "<command> failed", not a hex-parse error.
+        port = Mock()
+        port.write.side_effect = len
+        port.read_until.side_effect = [b"STI\rSTN2230 v1.0\r>"] + [b"OK\r>"] * 8 + [
+            b"12.6V\r>", b"UNABLE TO CONNECT\r>"]
+        with self.assertRaisesRegex(ValueError, "0902 failed"):
+            diagnostics.identify(port, Mock())
+
+    def test_blank_donor_vin_redacted(self):
+        # A blank/all-zero donor VIN stops the read, stays redacted, and cannot succeed.
+        port = Mock()
+        port.write.side_effect = len
+        port.read_until.side_effect = [b"STI\rSTN2230 v1.0\r>"] + [b"OK\r>"] * 8 + [
+            b"12.6V\r>",
+            b"014\r0: 49 02 01 30 30 30 30\r1: 30 30 30 30 30 30 30\r2: 30 30 30 30 30 30\r>"]
+        log = Mock()
+        with self.assertRaisesRegex(ValueError, "Invalid or blank VIN"):
+            diagnostics.identify(port, log)
+        self.assertNotIn("30 30", str(log.call_args_list))
+        self.assertIn("VIN redacted", str(log.call_args_list))
+
+    def test_interrupted_multiline(self):
+        # Length header promises 0x14 bytes but a row is missing mid-reply.
+        port = Mock()
+        port.write.side_effect = len
+        port.read_until.side_effect = [b"STI\rSTN2230 v1.0\r>"] + [b"OK\r>"] * 8 + [
+            b"12.6V\r>", b"014\r0: 49 02 01 30 30 30 30\r1: 30 30 30 30 30 30 30\r>"]
+        with self.assertRaisesRegex(ValueError, "Incomplete OBD response"):
+            diagnostics.identify(port, Mock())
+
+    def test_none_port_description(self):
+        with patch.dict(sys.modules, {"serial": Mock()}), patch.object(
+                diagnostics, "adapters", return_value=[dict(port="COM1", description=None)]):
+            with self.assertRaisesRegex(ValueError, "unique"):
+                diagnostics.read_vehicle(None, 115200, Mock())
 
     def test_ambiguous_port(self):
         with patch.dict(sys.modules, {"serial": Mock()}), patch.object(
