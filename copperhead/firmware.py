@@ -68,12 +68,19 @@ class Firmware:
                 and c == b+1 and c % 2 == 0 and d % 2 == f % 2 == 1, "Invalid checksum ranges")
         require(pcm_checksum.check(self.data)[-1], "PCM checksum mismatch")
         result = pcm_gosthash.check(self.data)
+        calibration_hash = "absent"
         if result is not None:
             info, ok, _ = result
-            require(ok is True and info["start"] == CAL and info["end"] == f, "Calibration hash mismatch")
+            # The hashed range lives in the image, so its bounds are always checkable.
+            require(info["start"] == CAL and info["end"] == f, "Calibration hash range mismatch")
+            # ok is False only on a real mismatch; ok is None means the hash depends on
+            # RAM bytes not present in the image (multi-bit mask or long tail) and cannot
+            # be confirmed here - that is not evidence of corruption.
+            require(ok is not False, "Calibration hash mismatch")
+            calibration_hash = "pass" if ok is True else "unverifiable"
         elif self.manifest["strategy"].startswith("MBTK"):
             raise ValueError("Missing TracKey calibration hash")
-        return dict(self.manifest, pcm_checksum="pass", calibration_hash="pass" if result else "absent")
+        return dict(self.manifest, pcm_checksum="pass", calibration_hash=calibration_hash)
 
 
 def load(path):

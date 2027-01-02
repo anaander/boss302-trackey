@@ -10,7 +10,8 @@ def decode_report(lines, pid, width):
     chunks = []
     for i, line in enumerate(lines):
         if length is not None:
-            if not line.startswith(f"{i:X}:"):
+            # The ELM/STN CAN row counter is a single hex nibble that wraps F -> 0.
+            if not line.startswith(f"{i & 0xF:X}:"):
                 raise ValueError("Missing or unordered OBD response row")
             line = line.split(":", 1)[1]
         chunks.append(bytes.fromhex(line))

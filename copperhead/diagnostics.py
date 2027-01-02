@@ -3,6 +3,11 @@ import re
 from .vehicle import identity
 from .reports import decode_report
 
+# ELM327/STN replies that signal a failed command rather than returnable data.
+ADAPTER_ERRORS = ("?", "NO DATA", "STOPPED", "CAN ERROR", "BUS ERROR", "BUS BUSY",
+                  "BUS INIT", "UNABLE TO CONNECT", "DATA ERROR", "BUFFER FULL",
+                  "FB ERROR", "LV RESET", "ERR")
+
 
 def adapters():
     from serial.tools.list_ports import comports
@@ -21,7 +26,7 @@ def identify(port, log, expected=None):
         lines = [s.strip() for s in raw[:-1].decode("ascii").splitlines()]
         lines = [s for s in lines if s and s != command]
         log("response", lines=["VIN redacted"] if command == "0902" else lines)
-        if not lines or any(x in lines for x in ("?", "NO DATA", "CAN ERROR", "STOPPED")):
+        if not lines or any(line.startswith(ADAPTER_ERRORS) for line in lines):
             raise ValueError(f"{command} failed")
         return lines
 
@@ -56,7 +61,7 @@ def identify(port, log, expected=None):
 def read_vehicle(device, baud, log, expected=None):
     import serial
     if not device:
-        matches = [d["port"] for d in adapters() if "obdlink" in d["description"].lower()]
+        matches = [d["port"] for d in adapters() if "obdlink" in (d["description"] or "").lower()]
         if len(matches) != 1:
             raise ValueError("Specify --port explicitly. No unique OBDLink detected.")
         device = matches[0]

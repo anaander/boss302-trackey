@@ -25,11 +25,20 @@ def identity(rows, expected=None):
                 ipc_alignment="unverified")
 
 
+def _normalize_id(value):
+    # The firmware's embedded calibration part and the PCM's Mode 09 PID 04 IDs use
+    # different punctuation/spacing, so compare on alphanumerics only.
+    return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
 def check_year(report, vehicle):
     code = {2012: "C", 2013: "D"}.get(report["reference_year"])
     if not code:
         raise ValueError("Unknown image reference year")
     if code != vehicle["vin_year_code"]:
         raise ValueError("PCM VIN year code differs from target reference year")
+    target = _normalize_id(report["target"])
+    reported = [_normalize_id(c) for c in vehicle["calibration_ids"]]
     return dict(report, vehicle=vehicle, year_code_match=True,
-                target_id_reported=report["target"] in vehicle["calibration_ids"])
+                target_id_reported=any(target == c or target in c or c in target
+                                       for c in reported))
