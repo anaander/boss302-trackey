@@ -19,6 +19,12 @@ Status, findings and open items are in [project.md](project.md).
 >
 > Review and enrich the WOT fuelling before using either image on track, and use only fuel of known quality and octane.
 
+## Copperhead framework
+
+See the [Copperhead CLI guide](copperhead/README.md) for offline verification,
+comparison, in-memory simulation and read-only OBDLink EX identification
+with VIN checks. Live programming is unavailable.
+
 ## Files
 
 | Path | Contents |
@@ -64,3 +70,35 @@ Both TracKey images pass every check available, including the GOST hash of their
 The rebuilt VBF headers say they are rebuilds, not Ford releases.
 
 **Do not flash any file made for analysis.** Flashing a rebuilt VBF is at your own risk.
+
+## 2013 Boss 302 with TracKey already activated
+
+Run from the repository root with Python 3. This utility does not program a PCM or keys.
+
+```sh
+python3 tools/boss2013.py verify
+python3 tools/boss2013.py compare table_analysis/analysis/image.bin
+python3 tools/boss2013.py export 5BA-analysis.bin
+python3 -m unittest discover -s tools
+```
+
+The reference is pinned to the current 2013 VBF by SHA-256. Export creates a new offline
+analysis file containing PCM addresses 0x10000 through 0x1FFFFF. It omits the VBF
+metadata and programming order. Compare accepts that raw layout or a 2 MiB dump
+starting at zero, ignoring the first 64 KiB in the latter. A mismatch returns exit
+status 1. The archived example is not a fresh read from your vehicle.
+
+For a read-only identification check, close other diagnostic applications and
+connect the OBDLink EX with ignition on and engine off. In a Python virtual environment run
+
+```sh
+python3 -m pip install pyserial
+python3 -m serial.tools.list_ports
+python3 tools/boss2013.py identify COM4
+```
+
+Replace COM4 with the adapter port (on macOS use the reported /dev/cu.* path).
+The tool resets adapter settings to defaults for the session and requests Mode 09
+calibration IDs and verification numbers from the PCM. These identifiers cannot
+establish byte identity or confirm key activation. Adapter responses have only
+been tested with simulated data. No PCM loader or hardware programming backend is included.

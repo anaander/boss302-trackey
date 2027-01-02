@@ -44,6 +44,12 @@ Ford's standard (non-TracKey) production releases of the same years are the refe
 
 ## 2. Current state
 
+### TracKey source history
+
+The owner confirmed that the 2012 and 2013 TracKey backups originated as HP Tuners files. The rebuild process extracted raw binaries from those files and packaged the binaries in VBF containers. The stock Ford VBFs are separate references.
+
+The round-trip comparisons below cover the extracted bytes at `0x10000`–`0x1FFFFF`. They do not verify the original HP Tuners read coverage, the extraction step, or acceptance by a live PCM. See [loader coverage](table_analysis/PCM_loader_coverage.md) for the limits of the available images.
+
 ### 2013 TracKey (5BA)
 
 | Item | Value |
@@ -56,7 +62,7 @@ Ford's standard (non-TracKey) production releases of the same years are the refe
 | Internal checksum (`0x102A2`) | `D4C6`, **PASS** |
 | Calibration hash (GOST, `0x1113F4`) | **PASS** (with RAM byte `0x55`; see section 4) |
 | Calibration end (PCM) | `0x1C4613` |
-| Round trip | Extracting the VBF gives back the PCM backup image byte for byte |
+| Round trip | The VBF reproduces the extracted raw image byte for byte over the stated range |
 
 ### 2012 TracKey (5BB)
 
@@ -70,7 +76,7 @@ Ford's standard (non-TracKey) production releases of the same years are the refe
 | Internal checksum (`0x102A2`) | `56EB`, **PASS** |
 | Calibration hash (GOST, `0x1114CC`) | **PASS** |
 | Calibration end (PCM) | `0x1C44C4` |
-| Round trip | Extracting the VBF gives back the PCM backup image byte for byte |
+| Round trip | The VBF reproduces the extracted raw image byte for byte over the stated range |
 
 **Verdict so far:** both files pass the PCM's own internal checksum and its 256-bit GOST hash of the calibration. 5BA's hash still has Ford's mask, unlike the known tool's output. 5BB is byte-identical to a backup from a second car, so its unusual values and zero mask are what Ford shipped. Both files carry Ford's own ID strings, and match Ford's standard releases almost table for table. 5BB is **very likely** and 5BA **likely** byte-identical in flash content to Ford's originals; only Ford's own VBFs can prove it (item 1).
 
@@ -103,7 +109,7 @@ What the checksum pass shows:
 | Item | Finding | Confidence |
 |---|---|---|
 | VBF v2.3 blocks | Each block is `[addr u32][len u32][data][CRC16-CCITT, poly 0x1021, init 0xFFFF]`. `file_checksum` is the CRC32 (zlib) of everything after the header | Verified (reproduces Ford's ZC and ABB) |
-| Block layout | `0x10008` (len `0x16FFF8`), `0x180000` (len `0x80000`), then the 8-byte entry vector at `0x10000`, written last. Erase regions `{0x10000, 0x170000}` and `{0x180000, 0x80000}` | Verified (matches ZC and ABB) |
+| Block layout | `0x10008` (len `0x16FFF8`), `0x180000` (len `0x80000`), then the 8-byte entry vector at `0x10000`, listed last in the file. Live transfer order is unverified. Erase regions `{0x10000, 0x170000}` and `{0x180000, 0x80000}` | Verified (matches ZC and ABB) |
 | Main-array checksum | 16-bit byte sum over `0x10000`–`0x1FFFFF`. Ford records it only as a header comment; no copy is stored in the image | Verified (ZC `6C9E`, ABB `B8A1` match their headers) |
 | **Internal image checksum** | Header at `0x1029C`: `0x102A0` u16 extra field, `0x102A2` u16 checksum, `0x102A4` three (start, end-inclusive) ranges, `0x102BC` count = 3. Rule: the 16-bit big-endian word sum over the three ranges, including `0x102A0`–`0x102A3`, is `0x0000`. Taken from the PCM's own check routine (ABB `0xBA8AC`, which walks the range table at `0x102A4`) and confirmed on all four files | Verified |
 | **TracKey calibration hash** | TracKey (MBTK) images only. A 16-byte descriptor (5BB `0x1104BC`, 5BA `0x1103E4`) holds an IV pointer, range start, range length and a RAM-byte mask. Four 1 KB GOST 28147-89 tables follow (S-boxes = GOST R 34.11-94 test parameter set), then the 32-byte hash at descriptor + `0x1010`. Hash = GOST R 34.11-94 of the calibration (`0x180000` to its end) plus any masked RAM bytes. The starting value is the 32 bytes of code at the IV pointer (5BB `0x1B240`, 5BA `0x6FCD8`) with their 32-bit words in reverse order. The PCM recomputes it in the background (driver at 5BB `0x914F8`) and compares | Verified (reproduced for 5BB and 5BA) |
@@ -177,6 +183,7 @@ What the checksum pass shows:
 
 | File | Contents |
 |---|---|
+| `tools/test_vbf_layout.py` | Compares each rebuild with its same-year Ford reference and verifies block layout, CRCs and sums |
 | `tools/pcm_checksum.py` | Verifies the internal checksum of a PCM image or VBF, and prints the value that would make it pass |
 | `tools/pcm_gosthash.py` | Verifies the TracKey GOST calibration hash of a PCM image or VBF |
 | `table_analysis/Boss302_descriptor_index.csv` | All 680 2D tables in 5BA: axes, table name where matched, whether identical in ZC |
