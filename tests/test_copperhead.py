@@ -86,6 +86,18 @@ class OfflineTests(unittest.TestCase):
         self.assertTrue(lines[-1].startswith("0:"))
         self.assertEqual(len(reports.decode_report(lines, 4, 4)), 29)
 
+    def test_trailing_frame_padding(self):
+        # Observed on hardware: adapter declares 0x13 (19) bytes but prints a padded 20th.
+        lines = ["013", "0: 49 04 01 4D 42 54", "1: 4B 42 35 34 2E 48 33", "2: 32 00 00 00 00 00 00"]
+        [cal] = reports.decode_report(lines, 4, 16)
+        self.assertEqual(cal.rstrip(b"\0"), b"MBTKB54.H32")
+
+    def test_response_pending_frames_skipped(self):
+        # Observed on hardware: 7F 09 78 busy frames precede the real single-frame response.
+        lines = ["7F 09 78", "7F 09 78", "49 06 01 AE 94 D5 58"]
+        [cvn] = reports.decode_report(lines, 6, 4)
+        self.assertEqual(cvn.hex().upper(), "AE94D558")
+
     def test_changes(self):
         report = firmware.compare(self.stock, self.track)
         self.assertGreater(report["calibration"]["differences"], 0)
